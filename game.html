@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Memory Card Game — 2 Players</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #3c3763;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #e7d8d8;
+    }
+
+    /* ── Players scoreboard ── */
+    .players {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .player {
+      flex: 1;
+      background: #fff;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      padding: 12px 16px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .player.active-p1 {
+      border-color: #185FA5;
+      background: #E6F1FB;
+    }
+
+    .player.active-p2 {
+      border-color: #993556;
+      background: #FBEAF0;
+    }
+
+    .player-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #5f5656;
+      margin-bottom: 4px;
+    }
+
+    .player-score {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .p1-score { color: #106bc6; }
+    .p2-score { color: #bd1313; }
+
+    .player-lbl {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .turn-badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+
+    .badge-p1 { background: #B5D4F4; color: #092642; }
+    .badge-p2 { background: #F4C0D1; color: #4B1528; }
+
+    /* ── Message bar ── */
+    .msg {
+      text-align: center;
+      font-size: 14px;
+      color: #170404;
+      min-height: 24px;
+      margin-bottom: 10px;
+    }
+
+    /* ── Win banner ── */
+    .win-banner {
+      display: none;
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      margin-bottom: 12px;
+    }
+
+    .win-banner h3 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .win-banner p {
+      font-size: 13px;
+      color: #cc1717;
+    }
+
+    /* ── Board grid ── */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* ── Card ── */
+    .card {
+      aspect-ratio: 1;
+      cursor: pointer;
+      perspective: 600px;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched-p1 .card-inner,
+    .card.matched-p2 .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid #150303;
+      font-size: 28px;
+    }
+
+    .card-front {
+      background: lch(44.49% 41.47 67.73);
+      color: #886f3f;
+      font-size: 22px;
+    }
+
+    .card-back {
+      background: #c8a56c;
+      transform: rotateY(180deg);
+      font-size: 30px;
+    }
+
+    .card-back .lbl {
+      font-size: 11px;
+      color: #100101;
+      font-family: Arial, sans-serif;
+    }
+
+    .card.matched-p1 .card-back {
+      background: #E6F1FB;
+      border-color: #185FA5;
+    }
+
+    .card.matched-p2 .card-back {
+      background: #FBEAF0;
+      border-color: #993556;
+    }
+
+    /* ── New game button ── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      background: #fff;
+      color: #333;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: #f0f2f5; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Memory Card Game</h1>
+
+  <!-- Scoreboard -->
+  <div class="players">
+    <div class="player active-p1" id="p1box">
+      <div class="player-name">Player 1</div>
+      <div class="player-score p1-score" id="s1">0</div>
+      <div class="player-lbl">pairs</div>
+      <span class="turn-badge badge-p1" id="t1">Your turn</span>
+    </div>
+    <div class="player" id="p2box">
+      <div class="player-name">Player 2</div>
+      <div class="player-score p2-score" id="s2">0</div>
+      <div class="player-lbl">pairs</div>
+      <span class="turn-badge badge-p2" id="t2" style="visibility:hidden">Your turn</span>
+    </div>
+  </div>
+
+  <!-- Message -->
+  <div class="msg" id="msg">Player 1 — flip two cards!</div>
+
+  <!-- Win Banner -->
+  <div class="win-banner" id="win">
+    <h3 id="win-title"></h3>
+    <p id="win-msg"></p>
+  </div>
+
+  <!-- Board -->
+  <div class="board" id="board"></div>
+
+  <!-- Button -->
+  <button class="btn" onclick="startGame()">&#x21BB; New Game</button>
+
+</div>
+
+<script>
+  // 8 pairs — icon (emoji) + label
+  const PAIRS = [
+  { icon: '🍃', label: 'Leaf' },
+  { icon: '🌿', label: 'Herb' },
+  { icon: '🍀', label: 'Lucky' },
+  { icon: '☘️', label: 'Clover' },
+  { icon: '🍂', label: 'Autumn' },
+  { icon: '🌱', label: 'Plant' },
+  { icon: '🌳', label: 'Tree' },
+  { icon: '🌴', label: 'Palm' }
+];
+
+  let flipped = [], matched = 0, locked = false;
+  let currentPlayer = 1, scores = [0, 0];
+
+  // Shuffle array randomly
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Switch active player UI
+  function setTurn(p) {
+    currentPlayer = p;
+    document.getElementById('p1box').className = 'player' + (p === 1 ? ' active-p1' : '');
+    document.getElementById('p2box').className = 'player' + (p === 2 ? ' active-p2' : '');
+    document.getElementById('t1').style.visibility = p === 1 ? 'visible' : 'hidden';
+    document.getElementById('t2').style.visibility = p === 2 ? 'visible' : 'hidden';
+    document.getElementById('msg').textContent = 'Player ' + p + ' — flip two cards!';
+  }
+
+  // Start / restart game
+  function startGame() {
+    flipped = []; matched = 0; locked = false; scores = [0, 0];
+    document.getElementById('s1').textContent = '0';
+    document.getElementById('s2').textContent = '0';
+    document.getElementById('win').style.display = 'none';
+    setTurn(1);
+
+    const cards = shuffle([...PAIRS, ...PAIRS]);
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+
+    cards.forEach(card => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.dataset.icon = card.icon;
+      el.innerHTML = `
+        <div class="card-inner">
+          <div class="card-front">?</div>
+          <div class="card-back">
+            <span>${card.icon}</span>
+            <span class="lbl">${card.label}</span>
+          </div>
+        </div>`;
+      el.addEventListener('click', () => flipCard(el));
+      board.appendChild(el);
+    });
+  }
+
+  // Flip a card on click
+  function flipCard(el) {
+    if (locked) return;
+    if (el.classList.contains('flipped')) return;
+    if (el.classList.contains('matched-p1') || el.classList.contains('matched-p2')) return;
+
+    el.classList.add('flipped');
+    flipped.push(el);
+
+    if (flipped.length === 2) {
+      locked = true;
+      setTimeout(checkMatch, 800);
+    }
+  }
+
+  // Check if two flipped cards match
+  function checkMatch() {
+    const [a, b] = flipped;
+    const p = currentPlayer;
+
+    if (a.dataset.icon === b.dataset.icon) {
+      // Match found!
+      a.classList.add('matched-p' + p);
+      b.classList.add('matched-p' + p);
+      a.classList.remove('flipped');
+      b.classList.remove('flipped');
+
+      scores[p - 1]++;
+      document.getElementById('s' + p).textContent = scores[p - 1];
+      document.getElementById('msg').textContent = 'Player ' + p + ' got a match! Go again!';
+
+      matched++;
+      flipped = [];
+      locked = false;
+
+      if (matched === 8) {
+        endGame();
+      }
+
+    } else {
+      // No match — flip back
+      a.classList.remove('flipped');
+      b.classList.remove('flipped');
+      flipped = [];
+      locked = false;
+
+      const next = p === 1 ? 2 : 1;
+      setTurn(next);
+    }
+  }
+
+  // Game over — show winner
+  function endGame() {
+    const [s1, s2] = scores;
+    const banner = document.getElementById('win');
+    const title  = document.getElementById('win-title');
+    const msg    = document.getElementById('win-msg');
+
+    banner.style.display = 'block';
+
+    if (s1 > s2) {
+      banner.style.background  = '#E6F2FB';
+      banner.style.borderColor = '#195FA5';
+      title.style.color = '#0C447C';
+      title.textContent = 'Player 1 Wins!';
+    } else if (s2 > s1) {
+      banner.style.background  = '#FBEAF0';
+      banner.style.borderColor = '#993556';
+      title.style.color = '#72243E';
+      title.textContent = 'Player 2 Wins!';
+    } else {
+      banner.style.background  = '#f0f2f5';
+      banner.style.borderColor = '#ccc';
+      title.style.color = '#333';
+      title.textContent = "It's a Tie!";
+    }
+
+    msg.textContent = 'Player 1: ' + s1 + ' pairs  |  Player 2: ' + s2 + ' pairs';
+    document.getElementById('t1').style.visibility = 'hidden';
+    document.getElementById('t2').style.visibility = 'hidden';
+    document.getElementById('msg').textContent = '';
+  }
+
+  // Start on load
+  startGame();
+</script>
+</body>
+</html>
